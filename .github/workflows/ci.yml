@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+env:
+  # ホストで使う PicoRuby（FemtoRuby = mruby/c VM 版）のコミット
+  PICORUBY_REF: 98b5809
+
 jobs:
   runtime:
     name: brt unit tests (CRuby)
@@ -13,21 +17,70 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.3"
+          ruby-version: "3.4"
       - run: ruby test/runtime/brt_test.rb
 
   lean:
-    name: lake build + IR dump
+    name: lake build + M0 (CRuby / FemtoRuby)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
       - name: Install elan
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - run: lake build
       - run: lake build Examples
-      - name: Dump IR (Q-1)
+      - name: Dump IR
         run: |
-          lake exe balas dump Examples.Fact Examples.Fact.fact Nat.add Nat.decEq
-          lake exe balas dump Examples.Traffic Examples.Traffic.step Examples.Traffic.advance Examples.Traffic.init
+          lake exe balas dump Examples.Fact Examples.Fact.fact
+          lake exe balas dump Examples.Traffic Examples.Traffic.step Examples.Traffic.tOf Examples.Traffic.init
+      - name: M0 on CRuby
+        run: test/m0/run.sh ruby
+      - name: Generated code
+        if: always()
+        run: cat build/m0.rb || true
+      - name: Determinism (NFR-03)
+        run: |
+          cp build/m0.rb build/m0_first.rb
+          test/m0/run.sh ruby > /dev/null
+          cmp build/m0_first.rb build/m0.rb
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m0-generated
+          path: build/
+
+      - name: Cache FemtoRuby
+        id: cache-picoruby
+        uses: actions/cache@v4
+        with:
+          path: picoruby-bin
+          key: femtoruby-${{ env.PICORUBY_REF }}-${{ hashFiles('test/picoruby/balas-femtoruby.rb') }}
+      - name: Build FemtoRuby
+        if: steps.cache-picoruby.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y libssl-dev
+          git clone https://github.com/picoruby/picoruby /tmp/picoruby
+          cd /tmp/picoruby
+          git checkout "$PICORUBY_REF"
+          git submodule update --init --recursive --depth 1 -- \
+            mrbgems/picoruby-mrubyc/lib/mrubyc \
+            mrbgems/picoruby-mruby/lib/mruby \
+            mrbgems/picoruby-machine/lib/estalloc \
+            mrbgems/mruby-compiler \
+            mrbgems/mruby-bin-mrbc \
+            mrbgems/picoruby-regexp_light/lib/regex_light \
+            mrbgems/picoruby-littlefs/lib/littlefs
+          MRUBY_CONFIG="$GITHUB_WORKSPACE/test/picoruby/balas-femtoruby.rb" rake
+          mkdir -p "$GITHUB_WORKSPACE/picoruby-bin"
+          ls bin
+          cp bin/femtoruby "$GITHUB_WORKSPACE/picoruby-bin/picoruby"
+      - name: Q-2 probes on FemtoRuby
+        if: always()
+        run: test/q2/run.sh "$GITHUB_WORKSPACE/picoruby-bin/picoruby"
+      - name: M0 on FemtoRuby
+        run: test/m0/run.sh "$GITHUB_WORKSPACE/picoruby-bin/picoruby"

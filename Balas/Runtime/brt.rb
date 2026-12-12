@@ -283,6 +283,13 @@ def brt_umod(a, b)
   a % b
 end
 
+# UInt32 の積。64bit の VM でも桁あふれしないよう 16bit ずつ掛ける
+def brt_u32_mul(a, b)
+  lo = a * (b & 0xFFFF)
+  hi = (a * (b >> 16)) & 0xFFFF
+  (lo + (hi << 16)) & 0xFFFFFFFF
+end
+
 # ---- UInt64（v1 は 2^63 以上を表せないので panic。Q-3）---------------------
 
 def brt_u64_add(a, b)
@@ -395,8 +402,17 @@ def brt_str_dec_eq(a, b)
   0
 end
 
+# Integer#to_s を使わない。mruby/c（FemtoRuby）では 16 桁以上が切り詰められる
 def brt_nat_repr(n)
-  n.to_s
+  if n == 0
+    return "0"
+  end
+  s = ""
+  while n > 0
+    s = (48 + n % 10).chr + s
+    n = n / 10
+  end
+  s
 end
 
 # ---- Array（更新は常にコピー）---------------------------------------------

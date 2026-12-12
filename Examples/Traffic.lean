@@ -26,4 +26,7 @@ def step (s : S) (tick : Bool) : S × (Light × Light) :=
   let s' := if tick then advance s else s
   (s', (s'.ns, s'.ew))
 
+/-- シェルから経過 tick 数を読むためのエントリ -/
+def tOf (s : S) : UInt8 := s.t
+
 end Examples.Traffic
