@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  runtime:
+    name: brt unit tests (CRuby)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - run: ruby test/runtime/brt_test.rb
+
+  lean:
+    name: lake build + IR dump
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake build
+      - run: lake build Examples
+      - name: Dump IR (Q-1)
+        run: |
+          lake exe balas dump Examples.Fact Examples.Fact.fact Nat.add Nat.decEq
+          lake exe balas dump Examples.Traffic Examples.Traffic.step Examples.Traffic.advance Examples.Traffic.init
