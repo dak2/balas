@@ -13,3 +13,7 @@ lean_lib Examples where
 lean_exe balas where
   root := `Main
   supportInterpreter := true
+
+/-- M0 の受け入れ確認用（Lean ネイティブ側の出力） -/
+lean_exe m0expected where
+  root := `Test.M0

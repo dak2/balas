@@ -180,6 +180,12 @@ class BrtTest < Minitest::Test
     assert_equal 2, brt_umod(200, 3)
   end
 
+  def test_u32_mul_wraps
+    assert_equal (0xFFFFFFFF * 0xFFFFFFFF) & 0xFFFFFFFF, brt_u32_mul(0xFFFFFFFF, 0xFFFFFFFF)
+    assert_equal (123456789 * 987654321) & 0xFFFFFFFF, brt_u32_mul(123456789, 987654321)
+    assert_equal 0, brt_u32_mul(0x10000, 0x10000)
+  end
+
   def test_u64
     assert_equal 5, brt_u64_add(2, 3)
     assert_panics { brt_u64_add(MAX, 1) }      # 2^63 は v1 では表せない

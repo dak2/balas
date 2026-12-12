@@ -283,6 +283,13 @@ def brt_umod(a, b)
   a % b
 end
 
+# UInt32 の積。64bit の VM でも桁あふれしないよう 16bit ずつ掛ける
+def brt_u32_mul(a, b)
+  lo = a * (b & 0xFFFF)
+  hi = (a * (b >> 16)) & 0xFFFF
+  (lo + (hi << 16)) & 0xFFFFFFFF
+end
+
 # ---- UInt64（v1 は 2^63 以上を表せないので panic。Q-3）---------------------
 
 def brt_u64_add(a, b)

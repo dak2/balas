@@ -2,19 +2,72 @@ import Balas
 
 open Lean
 
-/-- 文字列 `"Foo.bar"` を `Name` にする -/
-def parseName (s : String) : Name :=
-  s.splitOn "." |>.foldl (fun n c => Name.mkStr n c) Name.anonymous
-
 def usage : String :=
   "usage:\n" ++
-  "  balas dump <Module> <Decl>...   宣言の λRC IR を表示する（Q-1 の確認用）\n"
+  "  balas build <Module> --entry <Decl>:<ruby_name>... [-o <file>] [--panic=raise|continue] [--no-comments]\n" ++
+  "  balas doctor <Module> --entry <Decl>...\n" ++
+  "  balas dump <Module> <Decl>...\n"
+
+structure Args where
+  module : Name := .anonymous
+  entries : Array Balas.Emit.Entry := #[]
+  output : Option String := none
+  opts : Balas.Emit.Options := {}
+
+def parseEntry (s : String) : Balas.Emit.Entry :=
+  match s.splitOn ":" with
+  | [d, r] => { decl := d.toName, ruby := r }
+  | _ =>
+    let n := s.toName
+    let r := match n with
+      | .str _ last => last
+      | _ => "entry"
+    { decl := n, ruby := r }
+
+partial def parseArgs (args : List String) (acc : Args) : Except String Args :=
+  match args with
+  | [] => .ok acc
+  | "--entry" :: e :: rest => parseArgs rest { acc with entries := acc.entries.push (parseEntry e) }
+  | "-o" :: f :: rest => parseArgs rest { acc with output := some f }
+  | "--panic=continue" :: rest => parseArgs rest { acc with opts := { acc.opts with panicContinue := true } }
+  | "--panic=raise" :: rest => parseArgs rest { acc with opts := { acc.opts with panicContinue := false } }
+  | "--no-comments" :: rest => parseArgs rest { acc with opts := { acc.opts with comments := false } }
+  | a :: rest =>
+    if a.startsWith "-" then .error s!"unknown option {a}"
+    else if acc.module.isAnonymous then parseArgs rest { acc with module := a.toName }
+    else .error s!"unexpected argument {a}"
+
+def build (args : Args) : IO UInt32 := do
+  if args.entries.isEmpty then
+    IO.eprintln "error: --entry を 1 つ以上指定する"
+    return 2
+  let env ← Balas.loadEnv #[args.module]
+  match Balas.Emit.generate env args.module args.entries args.opts with
+  | .error e =>
+    IO.eprintln s!"error: {e}"
+    return 1
+  | .ok code =>
+    match args.output with
+    | some f => IO.FS.writeFile f code
+    | none => IO.print code
+    return 0
+
+def doctor (args : Args) : IO UInt32 := do
+  let env ← Balas.loadEnv #[args.module]
+  let a := Balas.analyze env (args.entries.map (·.decl))
+  let externs := a.decls.filter (·.isExtern)
+  IO.println s!"到達する宣言: {a.decls.size - externs.size}"
+  IO.println s!"使う extern: {externs.size}"
+  for d in externs do IO.println s!"  {d.name}"
+  for w in a.warnings do IO.println s!"warning: {w}"
+  for e in a.errors do IO.println s!"error: {e}"
+  return if a.errors.isEmpty then 0 else 1
 
 def dump (mod : String) (decls : List String) : IO UInt32 := do
-  let env ← Balas.loadEnv #[parseName mod]
+  let env ← Balas.loadEnv #[mod.toName]
   let mut code : UInt32 := 0
   for d in decls do
-    match Balas.findDecl? env (parseName d) with
+    match Balas.findDecl? env d.toName with
     | some decl => IO.println s!"{decl}\n"
     | none =>
       IO.eprintln s!"error: IR not found for {d}"
@@ -24,6 +77,21 @@ def dump (mod : String) (decls : List String) : IO UInt32 := do
 def main (args : List String) : IO UInt32 := do
   match args with
   | "dump" :: mod :: decls@(_ :: _) => dump mod decls
-  | _ =>
+  | cmd :: rest =>
+    match parseArgs rest {} with
+    | .error e =>
+      IO.eprintln s!"error: {e}\n{usage}"
+      return 2
+    | .ok a =>
+      if a.module.isAnonymous then
+        IO.eprint usage
+        return 2
+      match cmd with
+      | "build" => build a
+      | "doctor" => doctor a
+      | _ =>
+        IO.eprint usage
+        return 2
+  | [] =>
     IO.eprint usage
     return 2
