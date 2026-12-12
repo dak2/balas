@@ -214,6 +214,8 @@ class BrtTest < Minitest::Test
     assert_equal "ab", brt_str_append("a", "b")
     assert_equal "123", brt_nat_repr(123)
     assert_equal "0", brt_nat_repr(0)
+    assert_equal "2432902008176640000", brt_nat_repr(2432902008176640000)
+    assert_equal MAX.to_s, brt_nat_repr(MAX)
   end
 
   def test_utf8_encoding

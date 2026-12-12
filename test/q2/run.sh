@@ -4,6 +4,6 @@
 RUBY=${1:-ruby}
 cd "$(dirname "$0")"
 for f in *.rb; do
-  out=$(timeout 20 "$RUBY" "$f" 2>&1 | tail -3 | tr '\n' ' ')
+  out=$(timeout 20 "$RUBY" "$f" 2>&1 | tail -2 | tr '\n' ' ')
   printf '%-20s %s\n' "${f%.rb}" "$out"
 done

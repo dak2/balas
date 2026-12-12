@@ -402,8 +402,17 @@ def brt_str_dec_eq(a, b)
   0
 end
 
+# Integer#to_s を使わない。mruby/c（FemtoRuby）では 16 桁以上が切り詰められる
 def brt_nat_repr(n)
-  n.to_s
+  if n == 0
+    return "0"
+  end
+  s = ""
+  while n > 0
+    s = (48 + n % 10).chr + s
+    n = n / 10
+  end
+  s
 end
 
 # ---- Array（更新は常にコピー）---------------------------------------------
