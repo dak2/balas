@@ -38,7 +38,7 @@ def methodName (n : Name) : String := n.mangle "l_"
 def constName (n : Name) : String := "$c_" ++ n.mangle ""
 
 structure Ctx where
-  decls : NameMap Decl
+  decls : NameMap IR.Decl
   self : Name
   params : Array Param
   /-- join point の番号 → 仮引数 -/
@@ -50,7 +50,7 @@ abbrev M := ReaderT Ctx (StateT (Array String) (Except String))
 def line (ind : Nat) (s : String) : M Unit :=
   modify (·.push (indentStr ind ++ s))
 
-def isConst (decls : NameMap Decl) (n : Name) : Bool :=
+def isConst (decls : NameMap IR.Decl) (n : Name) : Bool :=
   match decls.find? n with
   | some (.fdecl _ xs ..) => xs.isEmpty
   | _ => false
@@ -76,7 +76,7 @@ def callStr (c : Name) (ys : Array Arg) : M String := do
     return s!"{methodName c}({", ".intercalate (ys.map arg).toList})"
   | none => throw s!"IR が見つからない: {c}"
 
-def exprStr : Expr → M String
+def exprStr : IR.Expr → M String
   | .ctor i ys => return ctorStr i ys
   | .reset .. => return "0"
   | .reuse _ i _ ys => return ctorStr i ys
@@ -182,7 +182,7 @@ partial def hasSelfTail (self : Name) : FnBody → Bool
   | .ret _ | .jmp .. | .unreachable => false
   | b => hasSelfTail self b.body
 
-def emitDecl (decls : NameMap Decl) (opts : Options) (d : Decl) : Except String (Array String) := do
+def emitDecl (decls : NameMap IR.Decl) (opts : Options) (d : IR.Decl) : Except String (Array String) := do
   match d with
   | .extern .. => return #[]
   | .fdecl f xs _ body _ =>
@@ -220,7 +220,7 @@ def emitDecl (decls : NameMap Decl) (opts : Options) (d : Decl) : Except String 
     return lines
 
 /-- 定数（引数 0 の宣言）が依存する定数。関数を経由した依存もたどる -/
-partial def constDeps (decls : NameMap Decl) (c : Name) : Array Name := Id.run do
+partial def constDeps (decls : NameMap IR.Decl) (c : Name) : Array Name := Id.run do
   let mut seen : NameSet := {}
   let mut out : Array Name := #[]
   let mut todo : List Name := callees c
@@ -243,7 +243,7 @@ where
     | _ => []
 
 /-- 定数を依存順に並べる -/
-def constOrder (decls : NameMap Decl) (consts : Array Name) : Array Name := Id.run do
+def constOrder (decls : NameMap IR.Decl) (consts : Array Name) : Array Name := Id.run do
   let mut done : NameSet := {}
   let mut out : Array Name := #[]
   -- 深さ優先で、依存先を先に出す
@@ -310,7 +310,7 @@ def returnsProd (env : Environment) (n : Name) : Bool :=
   | some ci => ci.type.getForallBody.isAppOfArity ``Prod 2
   | none => false
 
-def wrapper (env : Environment) (decls : NameMap Decl) (e : Entry) : Array String := Id.run do
+def wrapper (env : Environment) (decls : NameMap IR.Decl) (e : Entry) : Array String := Id.run do
   let some d := decls.find? e.decl | return #[]
   let xs := d.params
   let mut out : Array String := #[s!"# entry: {e.decl}"]
@@ -331,7 +331,7 @@ def generate (env : Environment) (module : Name) (entries : Array Entry) (opts :
   let a := analyze env (entries.map (·.decl))
   unless a.errors.isEmpty do
     throw ("変換できない宣言がある:\n" ++ "\n".intercalate (a.errors.toList.map ("  " ++ ·)))
-  let decls : NameMap Decl := a.decls.foldl (fun m d => m.insert d.name d) {}
+  let decls : NameMap IR.Decl := a.decls.foldl (fun m d => m.insert d.name d) {}
   let mut body : Array String := #[]
   for d in a.decls do
     let ls ← emitDecl decls opts d

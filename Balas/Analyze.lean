@@ -17,7 +17,7 @@ def intMax : Nat := 2 ^ 63 - 1
 
 structure Analysis where
   /-- 到達した fdecl と extern（名前順） -/
-  decls : Array Decl
+  decls : Array IR.Decl
   errors : Array String
   warnings : Array String
   deriving Inhabited
@@ -58,7 +58,7 @@ partial def scanBody (b : FnBody) (acc : BodyInfo) : BodyInfo :=
   | .ret _ | .jmp .. | .unreachable => acc
   | b => scanBody b.body acc
 where
-  scanExpr (e : Expr) (acc : BodyInfo) : BodyInfo :=
+  scanExpr (e : IR.Expr) (acc : BodyInfo) : BodyInfo :=
     match e with
     | .fap c _ => { acc with callees := acc.callees.push c }
     | .pap c _ =>
@@ -71,7 +71,7 @@ where
     | _ => acc
 
 /-- 自己再帰以外の呼び出しで、自分に戻ってくる閉路があるか（FR-12 の警告用、簡易版） -/
-def selfTailOnly (self : Name) (b : FnBody) : Bool :=
+partial def selfTailOnly (self : Name) (b : FnBody) : Bool :=
   go b
 where
   go : FnBody → Bool
@@ -92,7 +92,7 @@ where
 def analyze (env : Environment) (entries : Array Name) : Analysis := Id.run do
   let mut seen : NameMap (Option Name) := {}   -- 宣言名 → 呼び出し元（経路の復元用）
   let mut todo : Array (Name × Option Name) := entries.map (·, none)
-  let mut decls : Array Decl := #[]
+  let mut decls : Array IR.Decl := #[]
   let mut errors : Array String := #[]
   let mut warnings : Array String := #[]
   let mut fuel := 1000000
