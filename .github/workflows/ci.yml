@@ -46,6 +46,11 @@ jobs:
       - name: Generated code
         if: always()
         run: cat build/m0.rb || true
+      - name: Golden tests
+        run: |
+          test/golden/run.sh || { for f in build/golden/*.rb; do echo "=== $f"; cat "$f"; echo "=== end"; done; exit 1; }
+      - name: Error tests (FR-03)
+        run: test/errors/run.sh ruby
       - name: Determinism (NFR-03)
         run: |
           cp build/m0.rb build/m0_first.rb
