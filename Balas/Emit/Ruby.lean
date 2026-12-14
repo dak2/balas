@@ -26,6 +26,8 @@ structure Entry where
 structure Options where
   panicContinue : Bool := false
   comments : Bool := true
+  /-- BRT_INT_MAX の上書き（--int-max）。none なら 2^63 - 1 -/
+  intMax : Option Nat := none
   deriving Inhabited
 
 def var (x : VarId) : String := s!"x_{x.idx}"
@@ -44,6 +46,8 @@ structure Ctx where
   /-- join point の番号 → 仮引数 -/
   jps : List (Nat × Array Param)
   useJp : Bool
+  /-- 部分適用の対象 → 関数 ID -/
+  fids : NameMap Nat
 
 abbrev M := ReaderT Ctx (StateT (Array String) (Except String))
 
@@ -84,8 +88,13 @@ def exprStr : IR.Expr → M String
   | .uproj i x => return s!"{var x}[{1 + i}]"
   | .sproj n off x => return s!"{var x}[{1 + n + off}]"
   | .fap c ys => callStr c ys
-  | .pap c _ => throw s!"部分適用（pap {c}）は M1 で対応する"
-  | .ap .. => throw "クロージャ適用（ap）は M1 で対応する"
+  | .pap c ys => do
+    let ctx ← read
+    let some fid := ctx.fids.find? c | throw s!"関数 ID が振られていない: {c}"
+    let some d := ctx.decls.find? c | throw s!"IR が見つからない: {c}"
+    let args := ", ".intercalate (ys.map arg).toList
+    return s!"[:pap, {fid}, {d.params.size}, [{args}]]"
+  | .ap x ys => return s!"brt_apply({var x}, [{", ".intercalate (ys.map arg).toList}])"
   | .box _ x => return var x
   | .unbox x => return var x
   | .lit (.num n) => return toString n
@@ -182,7 +191,8 @@ partial def hasSelfTail (self : Name) : FnBody → Bool
   | .ret _ | .jmp .. | .unreachable => false
   | b => hasSelfTail self b.body
 
-def emitDecl (decls : NameMap IR.Decl) (opts : Options) (d : IR.Decl) : Except String (Array String) := do
+def emitDecl (decls : NameMap IR.Decl) (fids : NameMap Nat) (opts : Options) (d : IR.Decl) :
+    Except String (Array String) := do
   match d with
   | .extern .. => return #[]
   | .fdecl f xs _ body _ =>
@@ -191,7 +201,7 @@ def emitDecl (decls : NameMap IR.Decl) (opts : Options) (d : IR.Decl) : Except S
     let ctx : Ctx := {
       decls, self := f, params := xs,
       jps := jps.toList.map fun (j, ps, _) => (j.idx, ps),
-      useJp := !jps.isEmpty }
+      useJp := !jps.isEmpty, fids }
     let m : M Unit := do
       if opts.comments then line 0 s!"# {f}"
       line 0 s!"def {methodName f}({", ".intercalate (xs.map (var ·.x)).toList})"
@@ -239,7 +249,7 @@ partial def constDeps (decls : NameMap IR.Decl) (c : Name) : Array Name := Id.ru
 where
   callees (n : Name) : List Name :=
     match decls.find? n with
-    | some (.fdecl _ _ _ body _) => (scanBody body {}).callees.toList
+    | some (.fdecl _ _ _ body _) => (scanBody body {} Balas.intMax).callees.toList
     | _ => []
 
 /-- 定数を依存順に並べる -/
@@ -263,6 +273,32 @@ def constOrder (decls : NameMap IR.Decl) (consts : Array Name) : Array Name := I
         stack := (n, true) :: rest
         for d in constDeps decls n do
           unless done.contains d do stack := (d, false) :: stack
+  return out
+
+/-- クロージャのディスパッチャ（設計書 9.4）。pap で参照された宣言だけを対象にする -/
+def dispatcher (decls : NameMap IR.Decl) (targets : Array Name) : Except String (Array String) := do
+  let mut out : Array String := #["def __call(fid, args)"]
+  unless targets.isEmpty do
+    out := out.push "  case fid"
+    let mut fid := 0
+    for c in targets do
+      let some d := decls.find? c | throw s!"IR が見つからない: {c}"
+      let xs := d.params
+      let call ← match d with
+        | .extern .. =>
+          match findExtern? c with
+          | some impl =>
+            let args := (List.range xs.size).filterMap fun k =>
+              if (xs[k]?.map (·.ty.isErased)).getD false then none else some s!"args[{k}]"
+            pure (impl.apply args.toArray)
+          | none => throw s!"対応していない extern {c}"
+        | .fdecl .. =>
+          let args := (List.range xs.size).map fun k => s!"args[{k}]"
+          pure s!"{methodName c}({", ".intercalate args})"
+      out := out ++ #[s!"  when {fid}  # {c}", s!"    return {call}"]
+      fid := fid + 1
+    out := out.push "  end"
+  out := out ++ #["  raise \"balas: unknown closure id\"", "end"]
   return out
 
 /-- エントリの型に現れる列挙型（フィールドのないコンストラクタだけの帰納型） -/
@@ -328,18 +364,24 @@ def wrapper (env : Environment) (decls : NameMap IR.Decl) (e : Entry) : Array St
 
 def generate (env : Environment) (module : Name) (entries : Array Entry) (opts : Options) :
     Except String String := do
-  let a := analyze env (entries.map (·.decl))
+  let intMax := opts.intMax.getD Balas.intMax
+  let a := analyze env (entries.map (·.decl)) intMax
   unless a.errors.isEmpty do
     throw ("変換できない宣言がある:\n" ++ "\n".intercalate (a.errors.toList.map ("  " ++ ·)))
   let decls : NameMap IR.Decl := a.decls.foldl (fun m d => m.insert d.name d) {}
+  let mut fids : NameMap Nat := {}
+  let mut k := 0
+  for c in a.papTargets do
+    fids := fids.insert c k
+    k := k + 1
   let mut body : Array String := #[]
   for d in a.decls do
-    let ls ← emitDecl decls opts d
+    let ls ← emitDecl decls fids opts d
     unless ls.isEmpty do
       body := body ++ ls
       body := body.push ""
-  -- クロージャは M1。brt_apply が参照するので空のディスパッチャを置く
-  body := body ++ #["def __call(fid, args)", "  raise \"balas: unknown closure id\"", "end", ""]
+  -- brt_apply が参照するので、クロージャがなくてもディスパッチャを置く
+  body := body ++ (← dispatcher decls a.papTargets) ++ #[""]
   let consts := constOrder decls (a.decls.filterMap fun d =>
     match d with
     | .fdecl f xs .. => if xs.isEmpty then some f else none
@@ -355,7 +397,7 @@ def generate (env : Environment) (module : Name) (entries : Array Entry) (opts :
     s!"# Generated by Balas from {module} (Lean {Lean.versionString}). Do not edit.",
     s!"# entries: {", ".intercalate (entries.map fun e => s!"{e.decl}:{e.ruby}").toList}"]
   let header := header ++ (a.warnings.map ("# warning: " ++ ·))
-  let rt := Runtime.render code
+  let rt := Runtime.render code (opts.intMax)
   let panic := if opts.panicContinue then "\n$brt_panic_continue = 1" else ""
   let enums := enumConsts env entries
   let parts := ["\n".intercalate header.toList, rt ++ panic,

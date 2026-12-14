@@ -38,6 +38,9 @@ jobs:
         run: |
           lake exe balas dump Examples.Fact Examples.Fact.fact
           lake exe balas dump Examples.Traffic Examples.Traffic.step Examples.Traffic.tOf Examples.Traffic.init
+      - name: Doctor
+        run: |
+          lake exe balas doctor Examples.All --entry Examples.Dispatch.step --entry Examples.Ops.report || true
       - name: M0 on CRuby
         run: test/m0/run.sh ruby
       - name: Generated code

@@ -11,6 +11,9 @@ lake exe balas build Examples.All \
   --entry Examples.Traffic.init:traffic_init \
   --entry Examples.Traffic.step:traffic_step \
   --entry Examples.Traffic.tOf:traffic_t \
+  --entry Examples.Dispatch.init:dispatch_init \
+  --entry Examples.Dispatch.step:dispatch_step \
+  --entry Examples.Ops.report:ops_report \
   -o build/m0.rb
 cat build/m0.rb test/m0/driver.rb > build/m0_all.rb
 "$RUBY" build/m0_all.rb > build/m0_actual.txt

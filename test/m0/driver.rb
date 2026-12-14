@@ -34,3 +34,18 @@ while i < 60
   puts "step #{i}: #{out[1]} #{out[2]} #{traffic_t(s)}"
   i += 1
 end
+
+d = dispatch_init
+i = 0
+while i < 50
+  r = dispatch_step(d, (i * 37) % 256)
+  d = r[0]
+  puts "dispatch #{i}: " + dec(r[1])
+  i += 1
+end
+
+i = 0
+while i < 30
+  puts "ops #{i}: " + ops_report(i)
+  i += 1
+end
