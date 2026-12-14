@@ -26,14 +26,14 @@ instance : Gen Nat := ⟨fun r => (r >>> 8).toNat % 1000⟩
 
 /-- v1 対応の String extern だけで書ける文字列化（`Repr` は `Format` を使うので変換対象にしない） -/
 class Show (α : Type) where
-  show : α → String
+  str : α → String
 
 instance : Show Bool := ⟨fun b => if b then "1" else "0"⟩
 instance : Show Nat := ⟨Nat.repr⟩
 instance : Show UInt8 := ⟨fun x => x.toNat.repr⟩
 instance : Show UInt16 := ⟨fun x => x.toNat.repr⟩
 instance : Show UInt32 := ⟨fun x => x.toNat.repr⟩
-instance [Show α] [Show β] : Show (α × β) := ⟨fun (a, b) => "(" ++ Show.show a ++ " " ++ Show.show b ++ ")"⟩
+instance [Show α] [Show β] : Show (α × β) := ⟨fun (a, b) => "(" ++ Show.str a ++ " " ++ Show.str b ++ ")"⟩
 
 /-- seed から決定的に入力を作り、n ステップ分の「状態 出力」を 1 行ずつ文字列にする -/
 def trace [Gen ι] [Show σ] [Show ο] (m : Machine σ ι ο) (seed : UInt32) (n : Nat) : String :=
@@ -43,6 +43,6 @@ where
     | 0, acc => acc
     | k + 1, acc =>
       let (s', o) := m.step s (Gen.gen r)
-      go s' (lcg r) k (acc ++ Show.show s' ++ " " ++ Show.show o ++ "\n")
+      go s' (lcg r) k (acc ++ Show.str s' ++ " " ++ Show.str o ++ "\n")
 
 end Balas

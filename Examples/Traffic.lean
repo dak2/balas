@@ -56,7 +56,7 @@ def lightNum : Light → Nat
   | .green => 2
 
 instance : Balas.Show Light := ⟨fun l => (lightNum l).repr⟩
-instance : Balas.Show S := ⟨fun s => Balas.Show.show s.ns ++ "," ++ Balas.Show.show s.ew ++ "," ++ s.t.toNat.repr⟩
+instance : Balas.Show S := ⟨fun s => Balas.Show.str s.ns ++ "," ++ Balas.Show.str s.ew ++ "," ++ s.t.toNat.repr⟩
 
 /-- 差分テストのエントリ（balas test --trace） -/
 def traceTraffic (seed : UInt32) (n : Nat) : String := Balas.trace traffic seed n
