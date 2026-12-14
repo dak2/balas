@@ -47,7 +47,9 @@ jobs:
         if: always()
         run: cat build/m0.rb || true
       - name: balas test on CRuby (FR-09)
-        run: lake exe balas test Examples.Traffic --trace Examples.Traffic.traceTraffic --seeds 1000 --steps 200 --ruby ruby
+        run: |
+          lake exe balas test Examples.Traffic --trace Examples.Traffic.traceTraffic --seeds 1000 --steps 200 --ruby ruby
+          lake exe balas test Examples.TapHold --trace Examples.TapHold.traceTapHold --seeds 1000 --steps 200 --ruby ruby
       - name: Golden tests
         run: |
           test/golden/run.sh || { for f in build/golden/*.rb; do echo "=== $f"; cat "$f"; echo "=== end"; done; exit 1; }
@@ -69,7 +71,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: picoruby-bin
-          key: femtoruby-${{ env.PICORUBY_REF }}-${{ hashFiles('test/picoruby/balas-femtoruby.rb') }}
+          key: femtoruby-v2-${{ env.PICORUBY_REF }}-${{ hashFiles('test/picoruby/balas-femtoruby.rb') }}
       - name: Build FemtoRuby
         if: steps.cache-picoruby.outputs.cache-hit != 'true'
         run: |
@@ -89,6 +91,7 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/picoruby-bin"
           ls bin
           cp bin/femtoruby "$GITHUB_WORKSPACE/picoruby-bin/picoruby"
+          cp bin/mrbc "$GITHUB_WORKSPACE/picoruby-bin/mrbc"
       - name: Q-2 probes on FemtoRuby
         if: always()
         run: test/q2/run.sh "$GITHUB_WORKSPACE/picoruby-bin/picoruby"
@@ -97,4 +100,8 @@ jobs:
       - name: M0 on FemtoRuby
         run: test/m0/run.sh "$GITHUB_WORKSPACE/picoruby-bin/picoruby"
       - name: balas test on FemtoRuby (FR-09)
-        run: lake exe balas test Examples.Traffic --trace Examples.Traffic.traceTraffic --seeds 1000 --steps 200 --ruby "$GITHUB_WORKSPACE/picoruby-bin/picoruby"
+        run: |
+          lake exe balas test Examples.Traffic --trace Examples.Traffic.traceTraffic --seeds 1000 --steps 200 --ruby "$GITHUB_WORKSPACE/picoruby-bin/picoruby"
+          lake exe balas test Examples.TapHold --trace Examples.TapHold.traceTapHold --seeds 1000 --steps 200 --ruby "$GITHUB_WORKSPACE/picoruby-bin/picoruby"
+      - name: .mrb size (NFR-04)
+        run: test/size/run.sh "$GITHUB_WORKSPACE/picoruby-bin/mrbc"
