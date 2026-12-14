@@ -107,12 +107,13 @@ def analyze (env : Environment) (entries : Array Name) (intMax : Nat := Balas.in
       if seen.contains n then continue
       seen := seen.insert n parent
       let path := pathTo seen n
-      match findDecl? env n with
-      | none => errors := errors.push s!"{n}: IR が見つからない（経路: {path}）"
-      | some d@(.extern ..) =>
-        if (findExtern? n).isSome then decls := decls.push d
-        else errors := errors.push s!"{n}: 対応していない extern（経路: {path}）"
-      | some d@(.fdecl _ xs ty body _) =>
+      -- 対応表にある宣言は、IR があっても brt で置き換える（Nat.repr など）
+      match findDecl? env n, findExtern? n with
+      | none, _ => errors := errors.push s!"{n}: IR が見つからない（経路: {path}）"
+      | some d, some _ => decls := decls.push d
+      | some (.extern ..), none =>
+        errors := errors.push s!"{n}: 対応していない extern（経路: {path}）"
+      | some d@(.fdecl _ xs ty body _), none =>
         decls := decls.push d
         for p in xs do
           unless typeSupported p.ty do

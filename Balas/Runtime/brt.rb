@@ -244,6 +244,16 @@ def brt_int_to_nat(a)
   a
 end
 
+def brt_int_nat_abs(a)
+  if a < 0
+    if a == BRT_INT_MIN
+      return brt_panic_fn(0, "Int overflow")
+    end
+    return -a
+  end
+  a
+end
+
 def brt_int_dec_eq(a, b)
   if a == b
     return 1

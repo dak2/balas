@@ -123,6 +123,8 @@ check("int neg", brt_int_neg(5), -5)
 check_panics("int neg min") { brt_int_neg(MIN) }
 check("int to_nat neg", brt_int_to_nat(-5), 0)
 check("int dec_lt", brt_int_dec_lt(-1, 0), 1)
+check("int nat_abs", brt_int_nat_abs(-5), 5)
+check_panics("int nat_abs min") { brt_int_nat_abs(MIN) }
 
 # ---- 固定幅 ----
 check("udiv 0", brt_udiv(200, 0), 0)

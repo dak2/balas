@@ -68,17 +68,15 @@ def ctorStr (i : CtorInfo) (ys : Array Arg) : String :=
 
 def callStr (c : Name) (ys : Array Arg) : M String := do
   let ctx ← read
-  match ctx.decls.find? c with
-  | some (.extern _ xs _ _) =>
-    match findExtern? c with
-    | none => throw s!"対応していない extern {c}"
-    | some impl =>
-      let args := (ys.zip xs).filterMap fun (y, p) => if p.ty.isErased then none else some (arg y)
-      return impl.apply args
-  | some (.fdecl _ xs ..) =>
+  match ctx.decls.find? c, findExtern? c with
+  | some d, some impl =>
+    let args := (ys.zip d.params).filterMap fun (y, p) => if p.ty.isErased then none else some (arg y)
+    return impl.apply args
+  | some (.extern ..), none => throw s!"対応していない extern {c}"
+  | some (.fdecl _ xs ..), none =>
     if xs.isEmpty then return constName c
     return s!"{methodName c}({", ".intercalate (ys.map arg).toList})"
-  | none => throw s!"IR が見つからない: {c}"
+  | none, _ => throw s!"IR が見つからない: {c}"
 
 def exprStr : IR.Expr → M String
   | .ctor i ys => return ctorStr i ys
@@ -196,6 +194,7 @@ def emitDecl (decls : NameMap IR.Decl) (fids : NameMap Nat) (opts : Options) (d 
   match d with
   | .extern .. => return #[]
   | .fdecl f xs _ body _ =>
+    if (findExtern? f).isSome then return #[]
     let jps := collectJps body #[]
     let tail := hasSelfTail f body
     let ctx : Ctx := {
@@ -284,15 +283,13 @@ def dispatcher (decls : NameMap IR.Decl) (targets : Array Name) : Except String 
     for c in targets do
       let some d := decls.find? c | throw s!"IR が見つからない: {c}"
       let xs := d.params
-      let call ← match d with
-        | .extern .. =>
-          match findExtern? c with
-          | some impl =>
-            let args := (List.range xs.size).filterMap fun k =>
-              if (xs[k]?.map (·.ty.isErased)).getD false then none else some s!"args[{k}]"
-            pure (impl.apply args.toArray)
-          | none => throw s!"対応していない extern {c}"
-        | .fdecl .. =>
+      let call ← match findExtern? c, d with
+        | some impl, _ =>
+          let args := (List.range xs.size).filterMap fun k =>
+            if (xs[k]?.map (·.ty.isErased)).getD false then none else some s!"args[{k}]"
+          pure (impl.apply args.toArray)
+        | none, .extern .. => throw s!"対応していない extern {c}"
+        | none, .fdecl .. =>
           let args := (List.range xs.size).map fun k => s!"args[{k}]"
           pure s!"{methodName c}({", ".intercalate args})"
       out := out ++ #[s!"  when {fid}  # {c}", s!"    return {call}"]
