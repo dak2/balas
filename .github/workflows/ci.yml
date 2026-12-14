@@ -52,7 +52,6 @@ jobs:
           lake exe balas test Examples.TapHold --trace Examples.TapHold.traceTapHold --seeds 1000 --steps 200 --ruby ruby
       - name: Golden tests
         run: |
-          for f in build/golden/*.rb; do :; done
           test/golden/run.sh || { for f in build/golden/*.rb; do echo "=== $f"; cat "$f"; echo "=== end"; done; exit 1; }
       - name: Error tests (FR-03)
         run: test/errors/run.sh ruby
