@@ -105,3 +105,7 @@ jobs:
           lake exe balas test Examples.TapHold --trace Examples.TapHold.traceTapHold --seeds 1000 --steps 200 --ruby "$GITHUB_WORKSPACE/picoruby-bin/picoruby"
       - name: .mrb size (NFR-04)
         run: test/size/run.sh "$GITHUB_WORKSPACE/picoruby-bin/mrbc"
+      - name: Host benchmark (optimizer before / after, memory)
+        run: |
+          test/bench/run.sh "$GITHUB_WORKSPACE/picoruby-bin/picoruby" 200000
+          test/bench/run.sh "$GITHUB_WORKSPACE/picoruby-bin/picoruby" 2000000

@@ -49,7 +49,22 @@ picoruby の `build_config/r2p2-femtoruby-pico*.rb` はすべて `PICORB_INT64` 
 
 | サンプル | .rb | .mrb |
 |----------|-----|------|
-| 信号機（init / step） | 6,924 バイト | 4,284 バイト |
-| tap-hold（init / step） | 5,195 バイト | 3,851 バイト |
+| 信号機（init / step） | 4,038 バイト | 3,201 バイト |
+| tap-hold（init / step） | 3,626 バイト | 3,271 バイト |
 
-信号機は目標の 20KB を大きく下回る。
+信号機は目標の 20KB を大きく下回る（最適化前は 4,284 バイト）。
+
+## ホストでの step 時間とメモリ（NFR-05 / NFR-06 の目安）
+
+`test/bench/run.sh`（GitHub Actions の ubuntu-latest、FemtoRuby、`--no-comments`）。実機の値ではないので、
+最適化の前後比較と、メモリが増え続けないことの確認にだけ使う。
+
+| サンプル | 最適化あり | 最適化なし（`--no-opt`） |
+|----------|------------|--------------------------|
+| 信号機 | 1,644 ns/step | 2,744 ns/step |
+| tap-hold | 1,063 ns/step | 1,880 ns/step |
+
+20 万ステップと 200 万ステップで最大 RSS はどちらも約 2.7MB で、増え続けない（NFR-06 の目安）。
+
+最適化（`Balas.Opt`）は、`isShared` を常に 1 とすることで決して通らなくなる分岐を消し、1 か所からしか飛ばない
+join point を展開する。信号機の `advance` は `__jp` のループがなくなり、ただの `case` になった。

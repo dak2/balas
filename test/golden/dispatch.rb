@@ -191,61 +191,26 @@ end
 
 # Examples.Dispatch.step
 def l_Examples_Dispatch_step(x_1, x_2)
-  x_5 = 0
-  x_6 = 0
-  x_21 = 0
-  __jp = 0
-  while true
-    case __jp
-    when 0
-      x_3 = x_1[1]
-      x_4 = x_1[2]
-      x_24 = 1
-      case x_24
-      when 0
-        __t0 = x_1
-        __t1 = x_24
-        x_5 = __t0
-        x_6 = __t1
-        __jp = 1
-      when 1
-        __t0 = 0
-        __t1 = x_24
-        x_5 = __t0
-        x_6 = __t1
-        __jp = 1
-      end
-    when 1
-      x_7 = l_Examples_Dispatch_pick(x_3)
-      x_8 = x_2
-      x_9 = brt_apply(x_7, [x_4, x_8])
-      x_10 = 1000003
-      x_11 = brt_nat_mod(x_9, x_10)
-      x_12 = x_2
-      x_13 = 5
-      x_14 = brt_nat_mod(x_12, x_13)
-      x_15 = 3
-      x_16 = [:pap, 1, 3, [x_14, x_15]]
-      x_17 = l_Examples_Dispatch_applyTwice(x_16, x_11)
-      x_18 = brt_nat_mod(x_17, x_10)
-      x_19 = 1
-      x_20 = brt_nat_add(x_3, x_19)
-      case x_6
-      when 0
-        x_5[2] = x_18
-        x_5[1] = x_20
-        x_21 = x_5
-        __jp = 2
-      when 1
-        x_23 = [0, x_20, x_18]
-        x_21 = x_23
-        __jp = 2
-      end
-    when 2
-      x_22 = [0, x_21, x_18]
-      return x_22
-    end
-  end
+  x_3 = x_1[1]
+  x_4 = x_1[2]
+  x_7 = l_Examples_Dispatch_pick(x_3)
+  x_8 = x_2
+  x_9 = brt_apply(x_7, [x_4, x_8])
+  x_10 = 1000003
+  x_11 = brt_nat_mod(x_9, x_10)
+  x_12 = x_2
+  x_13 = 5
+  x_14 = brt_nat_mod(x_12, x_13)
+  x_15 = 3
+  x_16 = [:pap, 1, 3, [x_14, x_15]]
+  x_17 = l_Examples_Dispatch_applyTwice(x_16, x_11)
+  x_18 = brt_nat_mod(x_17, x_10)
+  x_19 = 1
+  x_20 = brt_nat_add(x_3, x_19)
+  x_23 = [0, x_20, x_18]
+  x_21 = x_23
+  x_22 = [0, x_21, x_18]
+  return x_22
 end
 
 def __call(fid, args)

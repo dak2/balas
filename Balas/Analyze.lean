@@ -129,7 +129,7 @@ def analyze (env : Environment) (entries : Array Name) (intMax : Nat := Balas.in
           unless seen.contains c do
             todo := todo.push (c, some n)
         if info.callees.contains n && !selfTailOnly n body then
-          warnings := warnings.push s!"{n}: 末尾でない自己再帰がある。入力によってはスタックを超えるおそれがある（FR-12）"
+          warnings := warnings.push s!"{n}: 末尾でない自己再帰がある。FemtoRuby（ホスト）では 60 段程度でスタックを超えるので、再帰の深さが入力で決まるなら末尾再帰に書き換える（FR-12）"
   let papTargets := paps.qsort (·.toString < ·.toString)
   return { decls := decls.qsort (·.name.toString < ·.name.toString), papTargets, errors, warnings }
 where
