@@ -81,8 +81,16 @@ def select (roots : List String) : Array Fn := Id.run do
   return parsed.fns.filter (fun f => need.contains f.name)
 
 /-- 生成コード `code` が使う brt 関数を切り出して、プレリュードと合わせて返す -/
-def render (code : String) : String :=
+def render (code : String) (intMax : Option Nat := none) : String :=
   let fns := select (identsWithPrefix "brt_" code)
-  "\n\n".intercalate (parsed.prelude :: fns.toList.map (·.text))
+  let prelude := match intMax with
+    | none => parsed.prelude
+    | some m =>
+      let ls := (parsed.prelude.splitOn "\n").map fun l =>
+        if l.startsWith "BRT_INT_MAX = " then s!"BRT_INT_MAX = {m}"
+        else if l.startsWith "BRT_INT_MIN = " then s!"BRT_INT_MIN = -{m} - 1"
+        else l
+      "\n".intercalate ls
+  "\n\n".intercalate (prelude :: fns.toList.map (·.text))
 
 end Balas.Runtime

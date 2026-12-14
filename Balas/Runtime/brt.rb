@@ -244,6 +244,16 @@ def brt_int_to_nat(a)
   a
 end
 
+def brt_int_nat_abs(a)
+  if a < 0
+    if a == BRT_INT_MIN
+      return brt_panic_fn(0, "Int overflow")
+    end
+    return -a
+  end
+  a
+end
+
 def brt_int_dec_eq(a, b)
   if a == b
     return 1
@@ -368,13 +378,27 @@ def brt_utf8(c)
   if c < 0x80
     return c.chr
   end
+  s = ""
   if c < 0x800
-    return (0xC0 | (c >> 6)).chr + (0x80 | (c & 0x3F)).chr
+    s = (0xC0 | (c >> 6)).chr + (0x80 | (c & 0x3F)).chr
+  else
+    if c < 0x10000
+      s = (0xE0 | (c >> 12)).chr + (0x80 | ((c >> 6) & 0x3F)).chr + (0x80 | (c & 0x3F)).chr
+    else
+      s = (0xF0 | (c >> 18)).chr + (0x80 | ((c >> 12) & 0x3F)).chr + (0x80 | ((c >> 6) & 0x3F)).chr + (0x80 | (c & 0x3F)).chr
+    end
   end
-  if c < 0x10000
-    return (0xE0 | (c >> 12)).chr + (0x80 | ((c >> 6) & 0x3F)).chr + (0x80 | (c & 0x3F)).chr
+  brt_utf8_tag(s)
+end
+
+# CRuby では Integer#chr がバイナリ文字列になるので UTF-8 に付け替える。
+# FemtoRuby に force_encoding はないが、文字列は常にバイト列なので何もしなくてよい
+def brt_utf8_tag(s)
+  begin
+    s.force_encoding("UTF-8")
+  rescue
   end
-  (0xF0 | (c >> 18)).chr + (0x80 | ((c >> 12) & 0x3F)).chr + (0x80 | ((c >> 6) & 0x3F)).chr + (0x80 | (c & 0x3F)).chr
+  s
 end
 
 def brt_str_push(s, c)

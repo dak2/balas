@@ -18,6 +18,8 @@ def intMax : Nat := 2 ^ 63 - 1
 structure Analysis where
   /-- 到達した fdecl と extern（名前順） -/
   decls : Array IR.Decl
+  /-- 部分適用の対象（名前順）。配列の添字が関数 ID -/
+  papTargets : Array Name
   errors : Array String
   warnings : Array String
   deriving Inhabited
@@ -35,38 +37,37 @@ def typeName : IRType → String
 structure BodyInfo where
   problems : Array String := #[]
   callees : Array Name := #[]
+  /-- 部分適用（pap）の対象。クロージャの関数 ID を振る -/
+  papTargets : Array Name := #[]
 
-partial def scanBody (b : FnBody) (acc : BodyInfo) : BodyInfo :=
+partial def scanBody (b : FnBody) (acc : BodyInfo) (intMax : Nat := Balas.intMax) : BodyInfo :=
   match b with
   | .vdecl x ty e b =>
     let acc := if typeSupported ty then acc
       else { acc with problems := acc.problems.push s!"x_{x.idx} の型 {typeName ty} には対応していない" }
-    let acc := scanExpr e acc
-    scanBody b acc
+    let acc := scanExpr intMax e acc
+    scanBody b acc intMax
   | .jdecl _ xs v b =>
     let acc := xs.foldl (fun acc p => if typeSupported p.ty then acc
       else { acc with problems := acc.problems.push s!"join point の引数の型 {typeName p.ty} には対応していない" }) acc
-    scanBody b (scanBody v acc)
+    scanBody b (scanBody v acc intMax) intMax
   | .case _ _ ty alts =>
     let acc := if typeSupported ty then acc
       else { acc with problems := acc.problems.push s!"case の対象の型 {typeName ty} には対応していない" }
-    alts.foldl (fun acc a => scanBody a.body acc) acc
+    alts.foldl (fun acc a => scanBody a.body acc intMax) acc
   | .sset _ _ _ _ ty b =>
     let acc := if typeSupported ty then acc
       else { acc with problems := acc.problems.push s!"sset の型 {typeName ty} には対応していない" }
-    scanBody b acc
+    scanBody b acc intMax
   | .ret _ | .jmp .. | .unreachable => acc
-  | b => scanBody b.body acc
+  | b => scanBody b.body acc intMax
 where
-  scanExpr (e : IR.Expr) (acc : BodyInfo) : BodyInfo :=
+  scanExpr (intMax : Nat) (e : IR.Expr) (acc : BodyInfo) : BodyInfo :=
     match e with
     | .fap c _ => { acc with callees := acc.callees.push c }
-    | .pap c _ =>
-      { acc with callees := acc.callees.push c,
-                 problems := acc.problems.push s!"部分適用（pap {c}）は M1 で対応する" }
-    | .ap .. => { acc with problems := acc.problems.push "クロージャ適用（ap）は M1 で対応する" }
+    | .pap c _ => { acc with callees := acc.callees.push c, papTargets := acc.papTargets.push c }
     | .lit (.num n) =>
-      if n > intMax then { acc with problems := acc.problems.push s!"数値リテラル {n} が BRT_INT_MAX を超える" }
+      if n > intMax then { acc with problems := acc.problems.push s!"数値リテラル {n} が BRT_INT_MAX（{intMax}）を超える" }
       else acc
     | _ => acc
 
@@ -89,12 +90,13 @@ where
     | .inc _ _ _ _ b | .dec _ _ _ _ b | .del _ b => skipRC b
     | b => b
 
-def analyze (env : Environment) (entries : Array Name) : Analysis := Id.run do
+def analyze (env : Environment) (entries : Array Name) (intMax : Nat := Balas.intMax) : Analysis := Id.run do
   let mut seen : NameMap (Option Name) := {}   -- 宣言名 → 呼び出し元（経路の復元用）
   let mut todo : Array (Name × Option Name) := entries.map (·, none)
   let mut decls : Array IR.Decl := #[]
   let mut errors : Array String := #[]
   let mut warnings : Array String := #[]
+  let mut paps : Array Name := #[]
   let mut fuel := 1000000
   while fuel > 0 do
     fuel := fuel - 1
@@ -105,19 +107,22 @@ def analyze (env : Environment) (entries : Array Name) : Analysis := Id.run do
       if seen.contains n then continue
       seen := seen.insert n parent
       let path := pathTo seen n
-      match findDecl? env n with
-      | none => errors := errors.push s!"{n}: IR が見つからない（経路: {path}）"
-      | some d@(.extern ..) =>
-        if (findExtern? n).isSome then decls := decls.push d
-        else errors := errors.push s!"{n}: 対応していない extern（経路: {path}）"
-      | some d@(.fdecl _ xs ty body _) =>
+      -- 対応表にある宣言は、IR があっても brt で置き換える（Nat.repr など）
+      match findDecl? env n, findExtern? n with
+      | none, _ => errors := errors.push s!"{n}: IR が見つからない（経路: {path}）"
+      | some d, some _ => decls := decls.push d
+      | some (.extern ..), none =>
+        errors := errors.push s!"{n}: 対応していない extern（経路: {path}）"
+      | some d@(.fdecl _ xs ty body _), none =>
         decls := decls.push d
         for p in xs do
           unless typeSupported p.ty do
             errors := errors.push s!"{n}: 引数 x_{p.x.idx} の型 {typeName p.ty} には対応していない（経路: {path}）"
         unless typeSupported ty do
           errors := errors.push s!"{n}: 戻り値の型 {typeName ty} には対応していない（経路: {path}）"
-        let info := scanBody body {}
+        let info := scanBody body {} intMax
+        for c in info.papTargets do
+          unless paps.contains c do paps := paps.push c
         for p in info.problems do
           errors := errors.push s!"{n}: {p}（経路: {path}）"
         for c in info.callees do
@@ -125,7 +130,8 @@ def analyze (env : Environment) (entries : Array Name) : Analysis := Id.run do
             todo := todo.push (c, some n)
         if info.callees.contains n && !selfTailOnly n body then
           warnings := warnings.push s!"{n}: 末尾でない自己再帰がある。入力によってはスタックを超えるおそれがある（FR-12）"
-  return { decls := decls.qsort (·.name.toString < ·.name.toString), errors, warnings }
+  let papTargets := paps.qsort (·.toString < ·.toString)
+  return { decls := decls.qsort (·.name.toString < ·.name.toString), papTargets, errors, warnings }
 where
   pathTo (seen : NameMap (Option Name)) (n : Name) : String := Id.run do
     let mut path : List String := [n.toString]

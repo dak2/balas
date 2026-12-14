@@ -21,5 +21,5 @@ Lean 4 で書いて性質を証明した純粋な状態機械を、PicoRuby（mr
 lake build
 lake build Examples
 lake exe balas dump Examples.Fact Examples.Fact.fact   # IR を表示
-ruby test/runtime/brt_test.rb                         # brt の単体テスト
+test/runtime/run.sh                                   # brt の単体テスト（引数で picoruby も可）
 ```

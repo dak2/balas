@@ -18,7 +18,7 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.4"
-      - run: ruby test/runtime/brt_test.rb
+      - run: test/runtime/run.sh ruby
 
   lean:
     name: lake build + M0 (CRuby / FemtoRuby)
@@ -38,11 +38,19 @@ jobs:
         run: |
           lake exe balas dump Examples.Fact Examples.Fact.fact
           lake exe balas dump Examples.Traffic Examples.Traffic.step Examples.Traffic.tOf Examples.Traffic.init
+      - name: Doctor
+        run: |
+          lake exe balas doctor Examples.All --entry Examples.Dispatch.step --entry Examples.Ops.report || true
       - name: M0 on CRuby
         run: test/m0/run.sh ruby
       - name: Generated code
         if: always()
         run: cat build/m0.rb || true
+      - name: Golden tests
+        run: |
+          test/golden/run.sh || { for f in build/golden/*.rb; do echo "=== $f"; cat "$f"; echo "=== end"; done; exit 1; }
+      - name: Error tests (FR-03)
+        run: test/errors/run.sh ruby
       - name: Determinism (NFR-03)
         run: |
           cp build/m0.rb build/m0_first.rb
@@ -82,5 +90,7 @@ jobs:
       - name: Q-2 probes on FemtoRuby
         if: always()
         run: test/q2/run.sh "$GITHUB_WORKSPACE/picoruby-bin/picoruby"
+      - name: brt unit tests on FemtoRuby
+        run: test/runtime/run.sh "$GITHUB_WORKSPACE/picoruby-bin/picoruby"
       - name: M0 on FemtoRuby
         run: test/m0/run.sh "$GITHUB_WORKSPACE/picoruby-bin/picoruby"

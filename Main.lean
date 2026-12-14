@@ -4,7 +4,7 @@ open Lean
 
 def usage : String :=
   "usage:\n" ++
-  "  balas build <Module> --entry <Decl>:<ruby_name>... [-o <file>] [--panic=raise|continue] [--no-comments]\n" ++
+  "  balas build <Module> --entry <Decl>:<ruby_name>... [-o <file>] [--panic=raise|continue] [--int-max <n>] [--no-comments]\n" ++
   "  balas doctor <Module> --entry <Decl>...\n" ++
   "  balas dump <Module> <Decl>...\n"
 
@@ -31,6 +31,10 @@ partial def parseArgs (args : List String) (acc : Args) : Except String Args :=
   | "-o" :: f :: rest => parseArgs rest { acc with output := some f }
   | "--panic=continue" :: rest => parseArgs rest { acc with opts := { acc.opts with panicContinue := true } }
   | "--panic=raise" :: rest => parseArgs rest { acc with opts := { acc.opts with panicContinue := false } }
+  | "--int-max" :: m :: rest =>
+    match m.toNat? with
+    | some n => parseArgs rest { acc with opts := { acc.opts with intMax := some n } }
+    | none => .error s!"--int-max には自然数を指定する: {m}"
   | "--no-comments" :: rest => parseArgs rest { acc with opts := { acc.opts with comments := false } }
   | a :: rest =>
     if a.startsWith "-" then .error s!"unknown option {a}"

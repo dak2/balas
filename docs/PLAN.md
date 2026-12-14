@@ -51,16 +51,18 @@ balas/
 
 ### M1: 変換器（ゴールデンテストと異常系テストがすべて通る）
 
-| # | 内容 |
-|---|------|
-| 1-1 | join point（`jdecl` / `jmp`）を `__jp` 状態変数のループに（9.2） |
-| 1-2 | クロージャ: `pap` / `ap`、`brt_apply`、`__call` ディスパッチャ生成（9.4） |
-| 1-3 | 定数: 引数 0 の宣言を `$c_` と `balas_init_constants` に（9.5） |
-| 1-4 | `set` / `setTag` / `uset` / `sset` / `sproj` / `uproj`、`isShared` / `reset` / `reuse` の保守的変換（第 7 章） |
-| 1-5 | extern のインライン展開（UInt8〜UInt32、Char）と brt の残り（Int、UInt64、String、Array） |
-| 1-6 | 使う brt 関数だけを出力（tree shaking） |
-| 1-7 | `balas doctor`（FR-13）、非末尾再帰の警告（FR-12）、宣言名コメント（FR-11）、`--panic` / `--int-max` / `--no-comments` |
-| 1-8 | ゴールデンテスト（NFR-03 の決定性: 2 回生成してバイト一致も確認）と異常系テストを CI に |
+| # | 内容 | 状態 |
+|---|------|------|
+| 1-1 | join point（`jdecl` / `jmp`）を `__jp` 状態変数のループに（9.2） | 済（M0 で実装） |
+| 1-2 | クロージャ: `pap` / `ap`、`brt_apply`、`__call` ディスパッチャ生成（9.4） | 済 |
+| 1-3 | 定数: 引数 0 の宣言を `$c_` と `balas_init_constants` に（9.5） | 済（M0 で実装） |
+| 1-4 | `set` / `setTag` / `uset` / `sset` / `sproj` / `uproj`、`isShared` / `reset` / `reuse` の保守的変換（第 7 章） | 済 |
+| 1-5 | extern のインライン展開（UInt8〜UInt32、Char）と brt の残り（Int、UInt64、String、Array） | 済。`Examples/Ops.lean` で Lean と出力一致 |
+| 1-6 | 使う brt 関数だけを出力（tree shaking） | 済（M0 で実装） |
+| 1-7 | `balas doctor`（FR-13）、非末尾再帰の警告（FR-12）、宣言名コメント（FR-11）、`--panic` / `--int-max` / `--no-comments` | 済 |
+| 1-8 | ゴールデンテスト（NFR-03 の決定性: 2 回生成してバイト一致も確認）と異常系テストを CI に | 済 |
+
+M1 で分かったこと: `Nat.repr` は IR では `Nat.reprFast`（`Array`・`USize`・`Nat.pow` を使う）になる。対応表にある宣言は IR を持っていても brt で置き換えるようにした。
 
 ### M2: 検証（信号機の安全性を証明し、1,000 シードで出力が一致）
 

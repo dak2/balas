@@ -3,6 +3,9 @@ import Lean
 /-!
 # Balas.Extern
 
+`Nat.repr` や `Char.ofNat` のように IR を持つ宣言でも、表にあれば IR をたどらずに brt で置き換える
+（`Nat.repr` の IR は `Array`・`USize`・`Nat.pow` を使う高速版で、そのままでは変換できないため）。
+
 extern 対応表（設計書 10.2）。表にない extern を参照する宣言は変換時にエラーにする（FR-03）。
 キーは Lean の宣言名。引数は、extern 宣言の仮引数のうち型が `erased` のものを除いて渡す。
 -/
@@ -79,16 +82,17 @@ private def brtEntries : List (String × String) := [
   ("Nat.beq", "brt_nat_dec_eq"), ("Nat.blt", "brt_nat_dec_lt"), ("Nat.ble", "brt_nat_dec_le"),
   ("Nat.land", "brt_nat_land"), ("Nat.lor", "brt_nat_lor"), ("Nat.xor", "brt_nat_xor"),
   ("Nat.shiftLeft", "brt_nat_shiftl"), ("Nat.shiftRight", "brt_nat_shiftr"),
-  ("Nat.repr", "brt_nat_repr"),
+  ("Nat.repr", "brt_nat_repr"), ("Nat.reprFast", "brt_nat_repr"),
   ("Int.add", "brt_int_add"), ("Int.sub", "brt_int_sub"), ("Int.mul", "brt_int_mul"),
-  ("Int.neg", "brt_int_neg"), ("Int.ofNat", "brt_int_of_nat"), ("Int.toNat", "brt_int_to_nat"),
+  ("Int.neg", "brt_int_neg"), ("Int.ofNat", "brt_int_of_nat"), ("Int.toNat", "brt_int_to_nat"), ("Int.natAbs", "brt_int_nat_abs"),
   ("Int.decEq", "brt_int_dec_eq"), ("Int.decLt", "brt_int_dec_lt"), ("Int.decLe", "brt_int_dec_le"),
   ("Char.ofNat", "brt_char_of_nat"),
   ("String.append", "brt_str_append"), ("String.push", "brt_str_push"),
   ("String.length", "brt_str_length"), ("String.decEq", "brt_str_dec_eq"),
   ("Array.mkEmpty", "brt_array_mk_empty"), ("Array.emptyWithCapacity", "brt_array_mk_empty"),
   ("Array.push", "brt_array_push"), ("Array.size", "brt_array_size"),
-  ("Array.get!Internal", "brt_array_get_bang"), ("Array.set!", "brt_array_set_bang"),
+  ("Array.get!Internal", "brt_array_get_bang"), ("Array.get!InternalBorrowed", "brt_array_get_bang"),
+  ("Array.getInternalBorrowed", "brt_array_get"), ("Array.set!", "brt_array_set_bang"),
   ("Array.uget", "brt_array_get"), ("Array.uset", "brt_array_set"),
   ("Array.getInternal", "brt_array_get"), ("Array.fget", "brt_array_get"),
   ("Array.fset", "brt_array_set"), ("Array.set", "brt_array_set"),
