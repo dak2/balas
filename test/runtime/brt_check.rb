@@ -156,6 +156,7 @@ check("utf8 4", bytes_of(brt_utf8(128512)), [240, 159, 152, 128])
 check("str push", bytes_of(brt_str_push("a", 98)), [97, 98])
 check("str length", brt_str_length("a" + brt_utf8(12354) + brt_utf8(128512)), 3)
 check("str dec_eq", brt_str_dec_eq("a", "b"), 0)
+check("str push utf8", brt_str_push("\u3042", 12354), "\u3042\u3042")
 
 # ---- Array ----
 a = brt_array_mk_empty(0)
