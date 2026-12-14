@@ -82,7 +82,7 @@ private def brtEntries : List (String × String) := [
   ("Nat.beq", "brt_nat_dec_eq"), ("Nat.blt", "brt_nat_dec_lt"), ("Nat.ble", "brt_nat_dec_le"),
   ("Nat.land", "brt_nat_land"), ("Nat.lor", "brt_nat_lor"), ("Nat.xor", "brt_nat_xor"),
   ("Nat.shiftLeft", "brt_nat_shiftl"), ("Nat.shiftRight", "brt_nat_shiftr"),
-  ("Nat.repr", "brt_nat_repr"),
+  ("Nat.repr", "brt_nat_repr"), ("Nat.reprFast", "brt_nat_repr"),
   ("Int.add", "brt_int_add"), ("Int.sub", "brt_int_sub"), ("Int.mul", "brt_int_mul"),
   ("Int.neg", "brt_int_neg"), ("Int.ofNat", "brt_int_of_nat"), ("Int.toNat", "brt_int_to_nat"), ("Int.natAbs", "brt_int_nat_abs"),
   ("Int.decEq", "brt_int_dec_eq"), ("Int.decLt", "brt_int_dec_lt"), ("Int.decLe", "brt_int_dec_le"),
