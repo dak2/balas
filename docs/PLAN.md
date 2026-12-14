@@ -66,13 +66,13 @@ M1 で分かったこと: `Nat.repr` は IR では `Nat.reprFast`（`Array`・`U
 
 ### M2: 検証（信号機の安全性を証明し、1,000 シードで出力が一致）
 
-| # | 内容 |
-|---|------|
-| 2-1 | `Balas.Lib`: `Machine` / `Reachable` / `invariant` |
-| 2-2 | `Balas.Gen`（UInt32 の LCG）と組み込みインスタンス、`Balas.Show`、`Balas.trace` |
-| 2-3 | `examples/Traffic.lean` に `traffic_safe` の証明 |
-| 2-4 | `balas test`: `trace` をエントリにした Ruby を生成し、シードごとに Lean ネイティブ（`lake env lean --run` か生成した検証用 exe）と picoruby の出力を比較、最初に食い違うステップを報告 |
-| 2-5 | CI で picoruby をビルドし差分テストを実行 |
+| # | 内容 | 状態 |
+|---|------|------|
+| 2-1 | `Balas.Lib`: `Machine` / `Reachable` / `invariant` | 済 |
+| 2-2 | `Balas.Gen`（UInt32 の LCG）と組み込みインスタンス、`Balas.Show`、`Balas.trace` | 済（`Show` のメソッド名は予約語を避けて `str`） |
+| 2-3 | `Examples/Traffic.lean` に `traffic_safe` の証明 | 済 |
+| 2-4 | `balas test`: トレース関数（`UInt32 → Nat → String`）を Lean のインタプリタと生成 Ruby で実行し、最初に食い違うシードとステップを報告 | 済 |
+| 2-5 | CI で FemtoRuby をビルドし差分テストを実行 | 済（1,000 シード × 200 ステップ、CRuby と FemtoRuby） |
 
 ### M3: 実機（RP2040 で差分テスト一致、step が 1ms 以内）
 
