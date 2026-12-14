@@ -6,10 +6,15 @@ def usage : String :=
   "usage:\n" ++
   "  balas build <Module> --entry <Decl>:<ruby_name>... [-o <file>] [--panic=raise|continue] [--int-max <n>] [--no-comments]\n" ++
   "  balas doctor <Module> --entry <Decl>...\n" ++
+  "  balas test <Module> --trace <Decl> [--seeds 1000] [--steps 200] [--ruby picoruby] [-o <file>]\n" ++
   "  balas dump <Module> <Decl>...\n"
 
 structure Args where
   module : Name := .anonymous
+  trace : Option Name := none
+  seeds : Nat := 1000
+  steps : Nat := 200
+  ruby : String := "picoruby"
   entries : Array Balas.Emit.Entry := #[]
   output : Option String := none
   opts : Balas.Emit.Options := {}
@@ -29,6 +34,16 @@ partial def parseArgs (args : List String) (acc : Args) : Except String Args :=
   | [] => .ok acc
   | "--entry" :: e :: rest => parseArgs rest { acc with entries := acc.entries.push (parseEntry e) }
   | "-o" :: f :: rest => parseArgs rest { acc with output := some f }
+  | "--trace" :: t :: rest => parseArgs rest { acc with trace := some t.toName }
+  | "--seeds" :: n :: rest =>
+    match n.toNat? with
+    | some k => parseArgs rest { acc with seeds := k }
+    | none => .error s!"--seeds には自然数を指定する: {n}"
+  | "--steps" :: n :: rest =>
+    match n.toNat? with
+    | some k => parseArgs rest { acc with steps := k }
+    | none => .error s!"--steps には自然数を指定する: {n}"
+  | "--ruby" :: r :: rest => parseArgs rest { acc with ruby := r }
   | "--panic=continue" :: rest => parseArgs rest { acc with opts := { acc.opts with panicContinue := true } }
   | "--panic=raise" :: rest => parseArgs rest { acc with opts := { acc.opts with panicContinue := false } }
   | "--int-max" :: m :: rest =>
@@ -55,6 +70,15 @@ def build (args : Args) : IO UInt32 := do
     | some f => IO.FS.writeFile f code
     | none => IO.print code
     return 0
+
+def test (args : Args) : IO UInt32 := do
+  let some t := args.trace
+    | do IO.eprintln "error: --trace <Decl>（UInt32 → Nat → String）を指定する"; return 2
+  let env ← Balas.loadEnv #[args.module]
+  Balas.Test.run env {
+    module := args.module, trace := t, seeds := args.seeds, steps := args.steps,
+    ruby := args.ruby, opts := args.opts,
+    out := args.output.getD "build/balas_test.rb" }
 
 def doctor (args : Args) : IO UInt32 := do
   let env ← Balas.loadEnv #[args.module]
@@ -93,6 +117,7 @@ def main (args : List String) : IO UInt32 := do
       match cmd with
       | "build" => build a
       | "doctor" => doctor a
+      | "test" => test a
       | _ =>
         IO.eprint usage
         return 2
