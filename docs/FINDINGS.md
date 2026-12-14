@@ -42,3 +42,14 @@ picoruby の `build_config/r2p2-femtoruby-pico*.rb` はすべて `PICORB_INT64` 
 ## Q-10: リポジトリ名
 
 `dak2/balas` を作成済み。
+
+## NFR-04: .mrb のサイズ
+
+`test/size/run.sh`（FemtoRuby ビルドの `mrbc`、`--no-comments`、ランタイム込み）:
+
+| サンプル | .rb | .mrb |
+|----------|-----|------|
+| 信号機（init / step） | 6,924 バイト | 4,284 バイト |
+| tap-hold（init / step） | 5,195 バイト | 3,851 バイト |
+
+信号機は目標の 20KB を大きく下回る。
