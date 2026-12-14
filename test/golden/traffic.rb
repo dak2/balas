@@ -20,265 +20,106 @@ TRAFFIC_LIGHT_GREEN = 2
 
 # Examples.Traffic.advance
 def l_Examples_Traffic_advance(x_1)
-  x_4 = 0
-  x_5 = 0
-  x_8 = 0
-  x_12 = 0
-  x_13 = 0
-  x_18 = 0
-  x_22 = 0
-  x_26 = 0
-  x_27 = 0
-  x_32 = 0
-  x_36 = 0
-  x_41 = 0
-  x_42 = 0
-  x_47 = 0
-  x_53 = 0
-  x_54 = 0
-  x_59 = 0
-  __jp = 0
-  while true
-    case __jp
+  x_2 = x_1[1]
+  case x_2
+  when 0
+    x_3 = x_1[2]
+    case x_3
     when 0
-      x_2 = x_1[1]
-      case x_2
-      when 0
-        x_3 = x_1[2]
-        case x_3
-        when 0
-          x_10 = 1
-          case x_10
-          when 0
-            __t0 = x_1
-            __t1 = x_10
-            x_4 = __t0
-            x_5 = __t1
-            __jp = 1
-          when 1
-            __t0 = 0
-            __t1 = x_10
-            x_4 = __t0
-            x_5 = __t1
-            __jp = 1
-          end
-        when 1
-          x_11 = x_1[3]
-          x_24 = 1
-          case x_24
-          when 0
-            __t0 = x_1
-            __t1 = x_24
-            x_12 = __t0
-            x_13 = __t1
-            __jp = 3
-          when 1
-            __t0 = 0
-            __t1 = x_24
-            x_12 = __t0
-            x_13 = __t1
-            __jp = 3
-          end
-        when 2
-          x_25 = x_1[3]
-          x_38 = 1
-          case x_38
-          when 0
-            __t0 = x_1
-            __t1 = x_38
-            x_26 = __t0
-            x_27 = __t1
-            __jp = 6
-          when 1
-            __t0 = 0
-            __t1 = x_38
-            x_26 = __t0
-            x_27 = __t1
-            __jp = 6
-          end
-        end
-      when 1
-        x_39 = x_1[2]
-        x_40 = x_1[3]
-        x_50 = 1
-        case x_50
-        when 0
-          __t0 = x_1
-          __t1 = x_50
-          x_41 = __t0
-          x_42 = __t1
-          __jp = 9
-        when 1
-          __t0 = 0
-          __t1 = x_50
-          x_41 = __t0
-          x_42 = __t1
-          __jp = 9
-        end
-      when 2
-        x_51 = x_1[2]
-        x_52 = x_1[3]
-        x_62 = 1
-        case x_62
-        when 0
-          __t0 = x_1
-          __t1 = x_62
-          x_53 = __t0
-          x_54 = __t1
-          __jp = 11
-        when 1
-          __t0 = 0
-          __t1 = x_62
-          x_53 = __t0
-          x_54 = __t1
-          __jp = 11
-        end
-      end
-    when 1
       x_6 = 2
       x_7 = 0
-      case x_5
-      when 0
-        x_8 = x_4
-        __jp = 2
-      when 1
-        x_9 = [0, 0, 0, 0]
-        x_9[2] = x_3
-        x_8 = x_9
-        __jp = 2
-      end
-    when 2
+      x_9 = [0, 0, 0, 0]
+      x_9[2] = x_3
+      x_8 = x_9
       x_8[1] = x_6
       x_8[3] = x_7
       return x_8
-    when 3
+    when 1
+      x_11 = x_1[3]
       x_14 = 2
       x_15 = brt_bool(x_14 <= x_11)
       case x_15
       when 0
         x_16 = 1
         x_17 = ((x_11 + x_16) & 255)
-        case x_13
-        when 0
-          x_18 = x_12
-          __jp = 4
-        when 1
-          x_19 = [0, 0, 0, 0]
-          x_19[1] = x_2
-          x_19[2] = x_3
-          x_18 = x_19
-          __jp = 4
-        end
+        x_19 = [0, 0, 0, 0]
+        x_19[1] = x_2
+        x_19[2] = x_3
+        x_18 = x_19
+        x_18[3] = x_17
+        return x_18
       when 1
         x_20 = 2
         x_21 = 0
-        case x_13
-        when 0
-          x_22 = x_12
-          __jp = 5
-        when 1
-          x_23 = [0, 0, 0, 0]
-          x_22 = x_23
-          __jp = 5
-        end
+        x_23 = [0, 0, 0, 0]
+        x_22 = x_23
+        x_22[1] = x_20
+        x_22[2] = x_2
+        x_22[3] = x_21
+        return x_22
       end
-    when 4
-      x_18[3] = x_17
-      return x_18
-    when 5
-      x_22[1] = x_20
-      x_22[2] = x_2
-      x_22[3] = x_21
-      return x_22
-    when 6
+    when 2
+      x_25 = x_1[3]
       x_28 = 9
       x_29 = brt_bool(x_28 <= x_25)
       case x_29
       when 0
         x_30 = 1
         x_31 = ((x_25 + x_30) & 255)
-        case x_27
-        when 0
-          x_32 = x_26
-          __jp = 7
-        when 1
-          x_33 = [0, 0, 0, 0]
-          x_33[1] = x_2
-          x_33[2] = x_3
-          x_32 = x_33
-          __jp = 7
-        end
+        x_33 = [0, 0, 0, 0]
+        x_33[1] = x_2
+        x_33[2] = x_3
+        x_32 = x_33
+        x_32[3] = x_31
+        return x_32
       when 1
         x_34 = 1
         x_35 = 0
-        case x_27
-        when 0
-          x_36 = x_26
-          __jp = 8
-        when 1
-          x_37 = [0, 0, 0, 0]
-          x_37[1] = x_2
-          x_36 = x_37
-          __jp = 8
-        end
+        x_37 = [0, 0, 0, 0]
+        x_37[1] = x_2
+        x_36 = x_37
+        x_36[2] = x_34
+        x_36[3] = x_35
+        return x_36
       end
-    when 7
-      x_32[3] = x_31
-      return x_32
-    when 8
-      x_36[2] = x_34
-      x_36[3] = x_35
-      return x_36
-    when 9
-      x_43 = 2
-      x_44 = brt_bool(x_43 <= x_40)
-      case x_44
-      when 0
-        x_45 = 1
-        x_46 = ((x_40 + x_45) & 255)
-        case x_42
-        when 0
-          x_47 = x_41
-          __jp = 10
-        when 1
-          x_48 = [0, 0, 0, 0]
-          x_48[1] = x_2
-          x_48[2] = x_39
-          x_47 = x_48
-          __jp = 10
-        end
-      when 1
-        x_49 = $c_Examples_Traffic_advance___closed__0
-        return x_49
-      end
-    when 10
+    end
+  when 1
+    x_39 = x_1[2]
+    x_40 = x_1[3]
+    x_43 = 2
+    x_44 = brt_bool(x_43 <= x_40)
+    case x_44
+    when 0
+      x_45 = 1
+      x_46 = ((x_40 + x_45) & 255)
+      x_48 = [0, 0, 0, 0]
+      x_48[1] = x_2
+      x_48[2] = x_39
+      x_47 = x_48
       x_47[3] = x_46
       return x_47
-    when 11
-      x_55 = 9
-      x_56 = brt_bool(x_55 <= x_52)
-      case x_56
-      when 0
-        x_57 = 1
-        x_58 = ((x_52 + x_57) & 255)
-        case x_54
-        when 0
-          x_59 = x_53
-          __jp = 12
-        when 1
-          x_60 = [0, 0, 0, 0]
-          x_60[1] = x_2
-          x_60[2] = x_51
-          x_59 = x_60
-          __jp = 12
-        end
-      when 1
-        x_61 = $c_Examples_Traffic_advance___closed__1
-        return x_61
-      end
-    when 12
+    when 1
+      x_49 = $c_Examples_Traffic_advance___closed__0
+      return x_49
+    end
+  when 2
+    x_51 = x_1[2]
+    x_52 = x_1[3]
+    x_55 = 9
+    x_56 = brt_bool(x_55 <= x_52)
+    case x_56
+    when 0
+      x_57 = 1
+      x_58 = ((x_52 + x_57) & 255)
+      x_60 = [0, 0, 0, 0]
+      x_60[1] = x_2
+      x_60[2] = x_51
+      x_59 = x_60
       x_59[3] = x_58
       return x_59
+    when 1
+      x_61 = $c_Examples_Traffic_advance___closed__1
+      return x_61
     end
   end
 end
