@@ -1,6 +1,7 @@
 import Balas.Analyze
 import Balas.Runtime
 import Balas.Util
+import Balas.Opt
 
 /-!
 # Balas.Emit.Ruby
@@ -28,6 +29,8 @@ structure Options where
   comments : Bool := true
   /-- BRT_INT_MAX の上書き（--int-max）。none なら 2^63 - 1 -/
   intMax : Option Nat := none
+  /-- Balas.Opt による単純化（--no-opt で切る） -/
+  optimize : Bool := true
   deriving Inhabited
 
 def var (x : VarId) : String := s!"x_{x.idx}"
@@ -195,6 +198,7 @@ def emitDecl (decls : NameMap IR.Decl) (fids : NameMap Nat) (opts : Options) (d 
   | .extern .. => return #[]
   | .fdecl f xs _ body _ =>
     if (findExtern? f).isSome then return #[]
+    let body := if opts.optimize then Opt.simplify body else body
     let jps := collectJps body #[]
     let tail := hasSelfTail f body
     let ctx : Ctx := {
