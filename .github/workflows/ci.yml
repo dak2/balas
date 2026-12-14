@@ -46,6 +46,8 @@ jobs:
       - name: Generated code
         if: always()
         run: cat build/m0.rb || true
+      - name: balas test on CRuby (FR-09)
+        run: lake exe balas test Examples.Traffic --trace Examples.Traffic.traceTraffic --seeds 1000 --steps 200 --ruby ruby
       - name: Golden tests
         run: |
           test/golden/run.sh || { for f in build/golden/*.rb; do echo "=== $f"; cat "$f"; echo "=== end"; done; exit 1; }
@@ -94,3 +96,5 @@ jobs:
         run: test/runtime/run.sh "$GITHUB_WORKSPACE/picoruby-bin/picoruby"
       - name: M0 on FemtoRuby
         run: test/m0/run.sh "$GITHUB_WORKSPACE/picoruby-bin/picoruby"
+      - name: balas test on FemtoRuby (FR-09)
+        run: lake exe balas test Examples.Traffic --trace Examples.Traffic.traceTraffic --seeds 1000 --steps 200 --ruby "$GITHUB_WORKSPACE/picoruby-bin/picoruby"
