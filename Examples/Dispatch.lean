@@ -24,7 +24,7 @@ def addScaled (k : Nat) (acc : Nat) (x : UInt8) : Nat := acc + k * x.toNat
 def step (s : Nat × Nat) (x : UInt8) : (Nat × Nat) × Nat :=
   let h := pick s.1
   let acc := h.onKey s.2 x % 1000003
-  let acc := applyTwice (adder (x.toNat % 5)) acc % 1000003
+  let acc := applyTwice (adder (x.toNat % 5) 3) acc % 1000003
   ((s.1 + 1, acc), acc)
 
 def init : Nat × Nat := (0, 1)
